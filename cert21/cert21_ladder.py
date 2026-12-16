@@ -43,7 +43,7 @@ class Setup:
         self.Ebar = up(A * thi.log() + B * thi.log().log() + C)
         self.AB = up(A + B)
         self.G = lc.Gstar()
-        self.tv, self.sup = lc.r_bounds(27)          # r on [0, 27] covers [0, L]
+        self.tv, self.sup = lc.r_bounds(int(math.ceil(self.L)))   # r on [0, ceil(L)] covers [0, L] for every cutoff <= L
         self.w = up(arb.pi() / 512)
         self.wterm = up(arb(self.w) ** 2 * Lb ** 2 / 6)
         # O(1/t) pieces of the far bound, per layer (see far()): bounded by 1e-17

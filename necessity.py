@@ -1,4 +1,4 @@
-"""necessity.py -- the constants of Theorem 17.6 (necessity of primes beyond sqrt(T/2pi) at fixed depth h).
+"""necessity.py -- the constants of Theorem 17.4 (necessity of primes beyond sqrt(T/2pi) at fixed depth h).
 
 For fixed 0 < h <= 1/2 and c >= 0, with L_T = (1/2) log(T/2pi) + c/h (i.e. alpha = 1/2 + c/y, y = h log(T/2pi)),
 the failing set F_T = {t in [T,2T] : C_{L_T,h}(t) >= 2} satisfies
@@ -86,7 +86,7 @@ def main():
                          share_at_c1p6=bound(1.6, h, A2, c4)))
         print(f"h={h:.2f}  A2>={A2:.4f}  c4<={c4:.4f}  share(c=0)>={share0:.5f} (1/{1/share0:.2f})  c0={r:.5f}")
     psc15.save_json("necessity.json", dict(NMAX=NMAX, P0=P0, rel=REL, rows=rows,
-                                           note="Theorem 17.6: liminf |F|/T >= (1/(2 sqrt k) - 2c/(h sqrt(2 A2)))_+^2"))
+                                           note="Theorem 17.4: liminf |F|/T >= (1/(2 sqrt k) - 2c/(h sqrt(2 A2)))_+^2"))
 
 
 if __name__ == "__main__":

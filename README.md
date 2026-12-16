@@ -1,14 +1,14 @@
-# Prime-side certificates, v16: code of Sections 12–17
+# Prime-side certificates, v16.1: code of Sections 12–17
 
 Companion code of the paper
 
 > M. Ismail, *Prime-side certificates against off-line zeros of the Riemann zeta function:
-> sign-structured test functions in the Weil explicit formula* (version 16, 16 December 2026).
+> sign-structured test functions in the Weil explicit formula* (version 16.1, 16 December 2026).
 
 This repository holds the scripts and result files of Sections 12–17: *Optimal certificates* (12),
 *The box kernel: an exact prime side and a one-line criterion* (13), *An unconditional ladder in depth* (14,
 with the two-sided ladder of Subsection 14.4), *Dirichlet L-functions and the de Bruijn–Newman constant* (15),
-*The criterion at height 10^21 and the price of a whole range* (16) and, new in v16,
+*The criterion at height 1.44·10^20 and the price of a whole range* (16) and, new in v16,
 *A certificate at height 1.44·10^20 from the primes* (17).
 The scripts of Sections 2–11 are in the repository `mesito/prime_side_certificates` (release `v13`).
 
@@ -21,8 +21,9 @@ This README replaces `README_v15.md`, `run_all.py` replaces `run_all_v15.py` and
 |---|---|---|
 | `ladder_constants.py`, `ladder_certify.py` | Arb (python-flint, 80 bits), exact rationals | **certified**: hypotheses (L1)–(L3) of Theorem 14.2, hence Theorem 14.3 |
 | `cert21/` (`cert21_certify.py` with `cert21_segments.py`, `cert21_moments.c`, `cert21_lib.py`, `cert21_eval.c`, `cert21_run.py`, `cert21_ladder.py`) | Arb constants, 128-bit fixed-point phases, double-word sums, double precision with proved error bounds (Proposition 17.3) | **certified**: hypotheses (L1′)–(L3′) of Theorem 14.8, hence Theorem 17.1 |
-| `cert21/cert21_cost.py`, `cert21/cert21_cost_run.py` | as above | rigorous brackets for the cost of the criterion on the window (Table 24) |
+| `cert21/cert21_cost.py`, `cert21/cert21_cost_run.py` | as above | **certified**, for each depth: one cutoff at which the criterion fails on the window and one at which it holds (Table 24). Not a proved bracket of the smallest sufficient cutoff: C_{L,h}(t) is not monotone in L |
 | `necessity.py` | double precision, margins in the unfavourable direction | constants of Theorem 17.4 (Table 25) |
+| `limit_model.py` | double precision, Monte Carlo with a fixed seed | estimates of the limiting failing share p_∞(c, h) of Theorem 17.5 (Table 26); **not part of any proof** |
 | `height21_moments.py` | exact sums in double precision with margin 1e-6, E_A in Arb | explicit bounds of Theorem 16.1 / Corollary 16.4 |
 | `cert21/cert21_checks.py` | Arb direct sum; zero side in double precision | checks of the evaluator; not part of any proof |
 | `validate_identity.py`, `optimal_checks.py` | double precision | checks of Theorem 13.2, Lemma 13.3, Propositions 12.7, 12.9 |
@@ -73,6 +74,7 @@ precision with rounding to nearest, of the compiler and of the hardware.
 | `cert21/cert21_pipeline.py [step]` | the whole chain of Section 17 (compile, segments, moments, small, combine, twiddle, ladder1, ladder2, cost, checks) | all of the above |
 | `cert21/MANIFEST_intermediate.sha256` | SHA-256 of the intermediate files of the paper's run (not in the repository, ~0.5 GB) | – |
 | `necessity.py` | Theorem 17.4 (Table 25) | `results/necessity.json` |
+| `limit_model.py` | Monte Carlo estimate of p_∞(c, h) = Prob[−2Y + log(1+U) ≥ 2c/h] of Theorem 17.5 (Table 26), 2·10⁶ samples, about 50 s | `results/limit_model.json` |
 | `plot_cert21.py` | Figure 3 | `results/fig_cert21.pdf` |
 | `gen_tex.py [outdir]` | every number (`\vn{...}`) and table of Sections 12–17 from the result files | `results/tex/*.tex` |
 | `check_sync.py MANUSCRIPT.tex [--regen]` | checks that the manuscript prints exactly the numbers and tables of `gen_tex.py` | exit status |
@@ -92,7 +94,7 @@ python run_all.py certified          # Theorem 14.3: about 2.5 minutes, no data
 python run_all.py height21           # Section 16: about 75 minutes on two cores
 python run_all.py cert21             # Section 17: several hours on two cores, ~0.5 GB of intermediate files
 python run_all.py tex                # numbers and tables from the result files
-python check_sync.py prime_side_certificate_v16.tex     # the manuscript against gen_tex.py
+python check_sync.py prime_side_certificate_v16_1.tex   # the manuscript against gen_tex.py
 ```
 
 Section 17 step by step (in `cert21/`):
@@ -121,6 +123,35 @@ in the explicit `fma` calls of the double-word routines.
 3. Rung i at level H = h_{i−1}: C̄ = [log((t0+τ_M)/2π) + E_A/(t0−τ_M) + 4V_H(1/2)/(t0−τ_M)²]/L − (2/L)(S̃ − ε),
    Far_i from Lemma 14.7 with Arb bounds Ṽ_k of V⁻_H = V_H − 2/L, η_i the largest step on the grid 1e-6 with
    2 − (2/3)η_i L − Far_i − C̄ > w²L²/6 (checked with margin 1e-9), nodes τ_m = mπ/256 covering t0 + [a_i, b_i].
+
+## Changes in v16.1 (after three external reviews of v16)
+
+Code:
+
+* `cert21/cert21_ladder.py`: TV(r) and sup|r| (the constants of E_A) are now taken on [0, ⌈L⌉] instead of the fixed
+  interval [0, 27]. In v16 the second ladder (L = 27.726…) and the two cutoffs at h = 0.3 of Table 24 (L ≈ 27.4)
+  used [0, 27], which does not contain L. Both were re-run with [0, 28]: every number of `ladder_L27p73.json`
+  (75 rungs, all slacks, all C̄) and of the h = 0.3 rows of `cost_window.json` is reproduced bit for bit; only the
+  timing fields differ (TV(r) changes by 1.3e-3, E_A/t by 1e-23, below the resolution of the double-precision C̄).
+  The first ladder (L = 26.763…) and the other rows of Table 24 were covered by [0, 27] already.
+* `limit_model.py` (new) with `results/limit_model.json`; `gen_tex.py` writes `tab_c21limit.tex` (Table 26) and the
+  comparison numbers against a zero-free half-plane Re s > 7/8 (announced, unrefereed; not used in any proof).
+* `necessity.py`: the docstring and the note of the result file now name Theorem 17.4 (the numbers are unchanged).
+* `cert21/cert21_cost_run.py`, `gen_tex.py`: wording of Table 24 (see the table above); the column heading of
+  Table 22 no longer calls the window at 1.44·10²⁰ "10²¹" (10²¹ is the index of its zeros, not their height).
+
+Paper (the corresponding statements; nothing certified changed):
+
+* Theorem 17.5 (new): for fixed depth h and constant c the share of [T, 2T] on which the one-line criterion fails
+  with the cutoff √(T/2π)·e^{c/h} converges to p_∞(c, h) > 0; Corollary 17.6: the constant c of the law must tend to
+  infinity on dyadic ranges. Theorem 17.4 (explicit constants) is kept.
+* Theorem 17.10 and Corollary 17.11 (new, replacing Proposition 17.5 of v16, whose hypothesis could not hold):
+  with cutoffs (T/2π)^α, 1/2 < α < 2, a uniform law is equivalent to a quasi-Riemann hypothesis.
+* Proposition 17.3: the constants in the text are those of the code (|d̂| ≤ 1 + 1e-12; W̃ = (1 + 1e-10)·W°).
+* Lemma 5.2 and Corollary 16.5: one clarifying sentence each (the statements and the code were correct).
+
+Not done: Theorem 17.1 has not been replayed from this package by an independent party (the intermediate files,
+about 0.5 GB, have to be recomputed: `python run_all.py cert21`, several hours).
 
 ## Versions
 

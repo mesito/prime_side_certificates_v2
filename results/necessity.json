@@ -1,7 +1,7 @@
 {
  "NMAX": 10000000,
  "P0": 1000000,
- "note": "Theorem 17.6: liminf |F|/T >= (1/(2 sqrt k) - 2c/(h sqrt(2 A2)))_+^2",
+ "note": "Theorem 17.4: liminf |F|/T >= (1/(2 sqrt k) - 2c/(h sqrt(2 A2)))_+^2",
  "rel": 1e-09,
  "rows": [
   {

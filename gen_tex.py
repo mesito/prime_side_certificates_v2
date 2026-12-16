@@ -7,7 +7,8 @@ Writes, into the directory given as argument (default results/tex/):
     tab_tight.tex, tab_ladder.tex, tab_laddersites.tex, tab_optsites.tex,
     tab_dirclosure.tex, tab_dirscan.tex, tab_dhcomp.tex, tab_dirbigq.tex,
     tab_h21prime.tex, tab_h21cost.tex, tab_h21y.tex,
-    tab_c21.tex, tab_c21cost.tex, tab_c21nec.tex   (Section 17; from cert21/*.json and results/necessity.json)
+    tab_c21.tex, tab_c21cost.tex, tab_c21nec.tex, tab_c21limit.tex
+                         (Section 17; from cert21/*.json, results/necessity.json and results/limit_model.json)
 Rounding: certified upper bounds are rounded up, certified lower bounds (slacks) down;
 double-precision observations are rounded to nearest.
 
@@ -434,8 +435,9 @@ write("tab_h21y.tex", table(
     f"$\\cL={su['E2']['calL']:.3f}$; {su['E3']['blocks']} of E3, $\\cL={su['E3']['calL']:.3f}$; the window at $1.44\\times10^{{20}}$, "
     f"$\\cL={su['Z21']['calL']:.3f}$). For each block the smallest $\\alpha$ of the grid $0.500,0.525,\\dots,1.600$ from which on the "
     "block passes ($C<2$ at every point of step $0.01$); median and range over the blocks; $c=(\\alpha-\\frac12)y$ for the medians; "
-    "$\\kappa$ as in Table~\\ref{tab:h21cost} (median over the blocks). Zero side, double precision.",
-    "cccccccc", "$y$ & E2 & E3 & $10^{21}$ & $c$ E3 & $c$ $10^{21}$ & $\\kappa$ E3 & $\\kappa$ $10^{21}$", rows,
+    "$\\kappa$ as in Table~\\ref{tab:h21cost} (median over the blocks). Z: the window at $1.44\\times10^{20}$ (the zeros number "
+    "$10^{21}+1,\\dots,10^{21}+10^4$). Zero side, double precision.",
+    "cccccccc", "$y$ & E2 & E3 & Z & $c$ E3 & $c$ Z & $\\kappa$ E3 & $\\kappa$ Z", rows,
     size="\\scriptsize", tabcolsep="4pt"))
 cs = [r["c"] for nm in ("E3", "Z21") for r in su[nm]["rows"] if r["y"] >= 4]
 NUM["hcMin"] = f"{min(cs):.2f}"
@@ -543,6 +545,7 @@ t0f = float(lad["A"]["t0"])
 beta_bty = 1 - 1 / (4.896 * math.log(t0f))
 NUM["cBTY"] = f"{ceil4(beta_bty):.4f}"
 NUM["cRatio"] = f"{math.floor((0.5 - lad['B']['rows'][-1]['h']) * 4.896 * math.log(t0f)):d}"
+QRH_ANNOUNCED = 0.875          # the announced (unrefereed) zero-free half-plane Re s > 7/8; used for comparison only
 rows = []
 for nm, lab in (("A", "1"), ("B", "2")):
     for r in sel[nm]:
@@ -592,8 +595,9 @@ rows.append(f"$0.1$ & ${r10['alpha']:.4f}$ & ${sci(math.exp(r10['L']), 2)}$ & ${
             f"-- & -- & ${c10:.3f}$, -- & ${sci(law10, 1)}$ & ${sci(math.exp(byh[0.1]['alpha_whole'] * zs['calL']), 1)}$")
 write("tab_c21cost.tex", table(
     "tab:c21cost",
-    "The price of the one-line criterion on the interior $[B+598.498,\\,B+1887.742]$ of Odlyzko's window, from the primes "
-    "(rigorous). \\emph{Fails}: a cutoff $X=e^L$ at which $C_{L,h}(t)\\ge2$ at the point $t$ shown ($t-B$, and the lower "
+    "The price of the one-line criterion on the interior $[B+598.498,\\,B+1887.742]$ of Odlyzko's window, from the primes: "
+    "for each $h$ a cutoff at which the criterion provably fails and one at which it provably holds (each of the two statements "
+    "is rigorous; no monotonicity in the cutoff is claimed). \\emph{Fails}: a cutoff $X=e^L$ at which $C_{L,h}(t)\\ge2$ at the point $t$ shown ($t-B$, and the lower "
     "bound $C_{\\mathrm{lo}}(t)$); \\emph{holds}: a cutoff at which $C_{\\mathrm{hi}}+w^2L^2/6<2$ at every node of the interior. "
     "$c=(\\alpha-\\frac12)h\\cL$ at the two cutoffs (left: fails, right: holds). Law: $\\sqrt{t_0/2\\pi}\\,e^{1.6/h}$ from "
     "\\eqref{eq:pricelaw}; Sec.~16: the zero-side estimate of Table~\\ref{tab:h21cost}, $\\alpha$ on the grid $0.01\\Z$. "
@@ -627,6 +631,40 @@ NUM["necCzeroMin"] = f"{min(c0s):.3f}"
 NUM["necCzeroMax"] = f"{max(c0s):.3f}"
 NUM["necGapMin"] = f"{math.floor(1.6 / max(c0s)):d}"
 NUM["necGapMax"] = f"{math.ceil(1.6 / min(c0s)):d}"
+
+for key in ("win", "fin"):      # distance from Re s = 1, relative to the announced half-plane (rounded down)
+    NUM[f"cQrh{key.capitalize()}"] = f"{math.floor((1 - float(NUM[f'cB{key}Beta'])) / (1 - QRH_ANNOUNCED) * 100) / 100:.2f}"
+
+# limiting failing share p_inf(c, h) of Theorem 17.5: Monte Carlo estimates (limit_model.py); not part of any proof
+lm = psc15.load_json("limit_model.json")
+
+
+def share_fmt(p):
+    return f"{p:.3f}" if p >= 0.01 else sci(p, 1)
+
+
+rows = []
+for r in lm["rows"]:
+    rows.append(f"${r['h']:g}$ & " + " & ".join(f"${share_fmt(x['share'])}$" for x in r["cells"])
+                + f" & ${r['sd']:.3f}$ & ${dn(r['sd_theory'], 3):.3f}$")
+write("tab_c21limit.tex", table(
+    "tab:c21limit",
+    "Monte Carlo estimates of the limiting failing share $p_\\infty(c,h)$ of Theorem~\\ref{thm:everyc} "
+    f"(${sci(lm['samples'], 0)}$ samples; \\texttt{{limit\\_model.py}}; not part of any proof). Last columns: the standard "
+    "deviation of the sampled $-2Y$ and the lower bound $\\sqrt{2A_2(h)}$ from Table~\\ref{tab:c21nec}.",
+    "c" * (len(lm["cs"]) + 3),
+    "$h$ & " + " & ".join(f"$c={c:g}$" for c in lm["cs"]) + " & s.d. & $\\sqrt{2A_2}\\ge$", rows, size="\\footnotesize"))
+NUM["limSamples"] = sci(lm["samples"], 0)
+cell = {(r["h"], x["c"]): x for r in lm["rows"] for x in r["cells"]}
+c16 = [100 * cell[(h, 1.6)]["share"] for h in lm["hs"]]
+NUM["limSixteenMin"] = f"{min(c16):.2f}"
+NUM["limSixteenMax"] = f"{max(c16):.2f}"
+c0 = [100 * cell[(h, 0.0)]["share"] for h in lm["hs"]]
+NUM["limZeroMin"] = f"{min(c0):.0f}"
+NUM["limZeroMax"] = f"{max(c0):.0f}"
+NUM["limSeMax"] = sci(max(x["stderr"] for x in cell.values()) * 1.05, 0)
+NUM["limFewest"] = ti(min(x["count"] for x in cell.values()))
+NUM["limGaussMax"] = f"{math.ceil(100 * max(r['gaussian_variance_share'] for r in lm['rows']) * 10) / 10:.1f}"
 
 # ------------------------------------------------------------------ macros
 lines = ["% generated by gen_tex.py from the files in results/ -- do not edit",

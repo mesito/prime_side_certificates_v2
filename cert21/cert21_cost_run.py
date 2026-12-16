@@ -1,9 +1,12 @@
-"""cert21_cost_run.py -- Table 17.3: the price of the one-line criterion on the interior of Odlyzko's window at
-1.44e20, from the primes, with rigorous brackets (class Cost of cert21_cost.py).
+"""cert21_cost_run.py -- Table 24: the price of the one-line criterion on the interior of Odlyzko's window at
+1.44e20, from the primes: for each depth h one cutoff at which the criterion provably fails and one at which it
+provably holds (class Cost of cert21_cost.py).
 
 For each depth h the cutoff L = (jL + 1/2)/8192 is bisected (tolerance 40 bins of 2^-13) between a cutoff at which the
 criterion fails rigorously at an explicit point of the window ('fail': max C_lo >= 2) and one at which it holds at
-every node ('cert': max C_hi + w^2 L^2/6 < 2).  h = 0.5, 0.4, 0.36 use the primes below 4.2e11 (mom_full.bin),
+every node ('cert': max C_hi + w^2 L^2/6 < 2).  Each of the two statements is proved; C_{L,h}(t) is not monotone in L,
+so the pair is not a proved bracket of the smallest sufficient cutoff (nothing is claimed about cutoffs in between or
+below the failing one).  h = 0.5, 0.4, 0.36 use the primes below 4.2e11 (mom_full.bin),
 h = 0.3 those below 1.1e12 (mom_ext.bin).  At h = 0.1 the full cutoff L = 26.763 is evaluated only (it fails).
 Output: cost_window.json
 """

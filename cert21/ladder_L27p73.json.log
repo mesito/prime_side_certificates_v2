@@ -74,4 +74,4 @@ rung  73 H=0.292143 -> h=0.291750 eta=0.000393 I=[  -460.34,   452.57] maxC=1.97
 rung  74 H=0.291750 -> h=0.291396 eta=0.000354 I=[  -450.34,   442.57] maxC=1.97842 maxFar=1.20e-02 minslack=1.33e-05 errS=2.7e-06
 rung  75 H=0.291396 -> h=0.291077 eta=0.000319 I=[  -440.34,   432.57] maxC=1.97894 maxFar=1.20e-02 minslack=2.42e-06 errS=2.7e-06
 stop at rung 76: eta 2.84e-04 < eta_min (H=0.291077, max C=1.97940, max Far=1.19e-02)
-done 75 rungs, final h 0.2910770000000001 seconds 630.5156886577606
+done 75 rungs, final h 0.2910770000000001 seconds 590.7027699947357
