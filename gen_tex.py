@@ -586,25 +586,26 @@ for hk in ("0.5", "0.4", "0.36", "0.3"):
     if x16:
         over.append(100 * (x16 / math.exp(c["L"]) - 1))
     rows.append(f"${hk}$ & ${f['alpha']:.4f}$ & ${sci(math.exp(f['L']), 2)}$ & ${f['t_at_max']:.3f}$ & ${f['maxC_lo']:.5f}$ & "
-                f"${c['alpha']:.4f}$ & ${sci(math.exp(c['L']), 2)}$ & $({cf:.3f},\\,{cc_:.3f}]$ & ${sci(law, 1)}$ & "
+                f"${c['alpha']:.4f}$ & ${sci(math.exp(c['L']), 2)}$ & ${cf:.3f}$ & ${cc_:.3f}$ & ${sci(law, 1)}$ & "
                 + (f"${sci(x16, 1)}$" if x16 else "--"))
 r10 = co["rows"]["0.1"]["full_cutoff"]
 c10 = (r10["alpha"] - 0.5) * 0.1 * calL
 law10 = sqrtT * math.exp(1.6 / 0.1)
 rows.append(f"$0.1$ & ${r10['alpha']:.4f}$ & ${sci(math.exp(r10['L']), 2)}$ & ${r10['t_at_max']:.3f}$ & ${r10['maxC_lo']:.3f}$ & "
-            f"-- & -- & ${c10:.3f}$, -- & ${sci(law10, 1)}$ & ${sci(math.exp(byh[0.1]['alpha_whole'] * zs['calL']), 1)}$")
+            f"-- & -- & ${c10:.3f}$ & -- & ${sci(law10, 1)}$ & ${sci(math.exp(byh[0.1]['alpha_whole'] * zs['calL']), 1)}$")
 write("tab_c21cost.tex", table(
     "tab:c21cost",
     "The price of the one-line criterion on the interior $[B+598.498,\\,B+1887.742]$ of Odlyzko's window, from the primes: "
     "for each $h$ a cutoff at which the criterion provably fails and one at which it provably holds (each of the two statements "
     "is rigorous; no monotonicity in the cutoff is claimed). \\emph{Fails}: a cutoff $X=e^L$ at which $C_{L,h}(t)\\ge2$ at the point $t$ shown ($t-B$, and the lower "
     "bound $C_{\\mathrm{lo}}(t)$); \\emph{holds}: a cutoff at which $C_{\\mathrm{hi}}+w^2L^2/6<2$ at every node of the interior. "
-    "$c=(\\alpha-\\frac12)h\\cL$ at the two cutoffs (left: fails, right: holds). Law: $\\sqrt{t_0/2\\pi}\\,e^{1.6/h}$ from "
+    "The two columns $c$ give $c=(\\alpha-\\frac12)h\\cL$ at the cutoff which fails and at the cutoff which holds: these are two "
+    "separate certified statements, not an interval which contains a threshold. Law: $\\sqrt{t_0/2\\pi}\\,e^{1.6/h}$ from "
     "\\eqref{eq:pricelaw}; Sec.~16: the zero-side estimate of Table~\\ref{tab:h21cost}, $\\alpha$ on the grid $0.01\\Z$. "
     "Bisection tolerance $40$ bins of $2^{-13}$ in $L$; $h=0.5,0.4,0.36$ from the primes below $4.2\\times10^{11}$, "
     "$h=0.3$ below $1.1\\times10^{12}$ (\\texttt{cost\\_window.json}).",
-    "cccccccccc", "& \\multicolumn{4}{c}{fails} & \\multicolumn{2}{c}{holds} & & & \\\\ $h$ & $\\alpha$ & $X$ & $t-B$ & $C_{\\mathrm{lo}}$ & "
-    "$\\alpha$ & $X$ & $c$ & law & Sec.~16", rows, size="\\scriptsize", tabcolsep="3pt"))
+    "ccccccccccc", "& \\multicolumn{4}{c}{fails} & \\multicolumn{2}{c}{holds} & \\multicolumn{2}{c}{$c$} & & \\\\ $h$ & $\\alpha$ & $X$ & $t-B$ & $C_{\\mathrm{lo}}$ & "
+    "$\\alpha$ & $X$ & fails & holds & law & Sec.~16", rows, size="\\scriptsize", tabcolsep="3pt"))
 NUM["costOverMin"] = f"{min(over):.0f}"
 NUM["costOverMax"] = f"{max(over):.0f}"
 NUM["costcMin"] = f"{math.floor(min(cl_) * 100) / 100:.2f}"
@@ -664,6 +665,24 @@ NUM["limZeroMin"] = f"{min(c0):.0f}"
 NUM["limZeroMax"] = f"{max(c0):.0f}"
 NUM["limSeMax"] = sci(max(x["stderr"] for x in cell.values()) * 1.05, 0)
 NUM["limFewest"] = ti(min(x["count"] for x in cell.values()))
+
+ctl = psc15.load_json("limit_model_control.json")
+assert ctl["samples"] == lm["samples"] and ctl["P0"] == 3000 and ctl["P1"] == 30000
+NUM["ctlMaxAbs"] = sci(ctl["max_abs_difference"] * 1.05, 1)
+NUM["ctlMaxSig"] = f"{math.ceil(ctl['max_difference_in_se'] * 10) / 10:.1f}"
+_k = [abs(r["kappa4_over_sd4"]) for r in ctl["rows"]]
+def _one_digit(x, up):
+    b = math.floor(math.log10(x))
+    a = (math.ceil if up else math.floor)(x / 10 ** b)
+    if a == 10:
+        a, b = 1, b + 1
+    return f"{a}\\times10^{{{b}}}"
+NUM["ctlKurtMin"] = _one_digit(min(_k), False)
+NUM["ctlKurtMax"] = _one_digit(max(_k), True)
+_sh = {round(r["h"], 1): 100 * r["share_gt3000_of_all"] for r in ctl["rows"]}
+NUM["ctlShareMin"] = f"{_sh[0.5]:.2f}"
+NUM["ctlShareMid"] = f"{_sh[0.4]:.2f}"
+NUM["ctlShareMax"] = f"{_sh[0.3]:.2f}"
 NUM["limGaussMax"] = f"{math.ceil(100 * max(r['gaussian_variance_share'] for r in lm['rows']) * 10) / 10:.1f}"
 
 # ------------------------------------------------------------------ macros

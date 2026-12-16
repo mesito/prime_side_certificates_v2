@@ -58,7 +58,7 @@ int main(int argc,char**argv){
     errb[b]=cf*sqrt((double)N)*G2*1.0000001;       /* FFT error, sup-norm <= 2-norm */
     fft_inplace(re,im,wr,wi);
     for(long t=0;t<NM;t++){ long m=t-MMAX; long idx=(m>=0)?m:N+m; double tau=m*DT, th=tau*DX*0.5;
-      double pw=1.0; for(int e=0;e<b;e++) pw*=th; pw/=fac;   /* (i th)^b = i^b th^b; rel. error <= (b+1)u */
+      double pw=1.0; for(int e=0;e<b;e++) pw*=th; pw/=fac;   /* (i th)^b = i^b th^b; rel. error <= 2.36 b u (th: 1.352u, b roundings; Prop. 17.3(d)) */
       double fr=re[idx], fi=im[idx]; double v;
       switch(b%4){ case 0: v=fr; break; case 1: v=-fi; break; case 2: v=-fr; break; default: v=fi; }
       S[t]+=pw*v; SA[t]+=fabs(pw*v); }

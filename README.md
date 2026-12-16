@@ -1,9 +1,9 @@
-# Prime-side certificates, v16.1: code of Sections 12–17
+# Prime-side certificates, v16.2: code of Sections 12–17
 
 Companion code of the paper
 
 > M. Ismail, *Prime-side certificates against off-line zeros of the Riemann zeta function:
-> sign-structured test functions in the Weil explicit formula* (version 16.1, 16 December 2026).
+> sign-structured test functions in the Weil explicit formula* (version 16.2, 17 December 2026).
 
 This repository holds the scripts and result files of Sections 12–17: *Optimal certificates* (12),
 *The box kernel: an exact prime side and a one-line criterion* (13), *An unconditional ladder in depth* (14,
@@ -24,6 +24,7 @@ This README replaces `README_v15.md`, `run_all.py` replaces `run_all_v15.py` and
 | `cert21/cert21_cost.py`, `cert21/cert21_cost_run.py` | as above | **certified**, for each depth: one cutoff at which the criterion fails on the window and one at which it holds (Table 24). Not a proved bracket of the smallest sufficient cutoff: C_{L,h}(t) is not monotone in L |
 | `necessity.py` | double precision, margins in the unfavourable direction | constants of Theorem 17.4 (Table 25) |
 | `limit_model.py` | double precision, Monte Carlo with a fixed seed | estimates of the limiting failing share p_∞(c, h) of Theorem 17.5 (Table 26); **not part of any proof** |
+| `limit_model_control.py` with `limit_model_control.c` | double precision, paired Monte Carlo with fixed seeds | control of the Gaussian replacement in `limit_model.py`; **not part of any proof** |
 | `height21_moments.py` | exact sums in double precision with margin 1e-6, E_A in Arb | explicit bounds of Theorem 16.1 / Corollary 16.4 |
 | `cert21/cert21_checks.py` | Arb direct sum; zero side in double precision | checks of the evaluator; not part of any proof |
 | `validate_identity.py`, `optimal_checks.py` | double precision | checks of Theorem 13.2, Lemma 13.3, Propositions 12.7, 12.9 |
@@ -75,6 +76,7 @@ precision with rounding to nearest, of the compiler and of the hardware.
 | `cert21/MANIFEST_intermediate.sha256` | SHA-256 of the intermediate files of the paper's run (not in the repository, ~0.5 GB) | – |
 | `necessity.py` | Theorem 17.4 (Table 25) | `results/necessity.json` |
 | `limit_model.py` | Monte Carlo estimate of p_∞(c, h) = Prob[−2Y + log(1+U) ≥ 2c/h] of Theorem 17.5 (Table 26), 2·10⁶ samples, about 50 s | `results/limit_model.json` |
+| `limit_model_control.py` | control of Table 26: on 2·10⁶ common samples, the primes < 30000 sampled against the primes < 3000 sampled, the Gaussian remainder and U integrated out; variance shares and the fourth cumulant of the replaced part; compiles `limit_model_control.c` (gcc, OpenMP), about 4 min on two cores | `results/limit_model_control.json` |
 | `plot_cert21.py` | Figure 3 | `results/fig_cert21.pdf` |
 | `gen_tex.py [outdir]` | every number (`\vn{...}`) and table of Sections 12–17 from the result files | `results/tex/*.tex` |
 | `check_sync.py MANUSCRIPT.tex [--regen]` | checks that the manuscript prints exactly the numbers and tables of `gen_tex.py` | exit status |
@@ -94,7 +96,7 @@ python run_all.py certified          # Theorem 14.3: about 2.5 minutes, no data
 python run_all.py height21           # Section 16: about 75 minutes on two cores
 python run_all.py cert21             # Section 17: several hours on two cores, ~0.5 GB of intermediate files
 python run_all.py tex                # numbers and tables from the result files
-python check_sync.py prime_side_certificate_v16_1.tex   # the manuscript against gen_tex.py
+python check_sync.py prime_side_certificate_v16_2.tex   # the manuscript against gen_tex.py
 ```
 
 Section 17 step by step (in `cert21/`):
@@ -123,6 +125,38 @@ in the explicit `fma` calls of the double-word routines.
 3. Rung i at level H = h_{i−1}: C̄ = [log((t0+τ_M)/2π) + E_A/(t0−τ_M) + 4V_H(1/2)/(t0−τ_M)²]/L − (2/L)(S̃ − ε),
    Far_i from Lemma 14.7 with Arb bounds Ṽ_k of V⁻_H = V_H − 2/L, η_i the largest step on the grid 1e-6 with
    2 − (2/3)η_i L − Far_i − C̄ > w²L²/6 (checked with margin 1e-9), nodes τ_m = mπ/256 covering t0 + [a_i, b_i].
+
+## Changes in v16.2 (after two external reviews of v16.1)
+
+Code (no certified number changed; nothing was re-run except the new control):
+
+* `limit_model_control.py`, `limit_model_control.c` (new) with `results/limit_model_control.json`: the systematic
+  error of the Gaussian replacement behind Table 26, measured on paired samples (largest difference 1.5e-4,
+  at most 1.8 standard errors of the paired difference in the 15 cells). `run_all.py cert21` runs it.
+* `gen_tex.py`: Table 24 prints c at the failing and at the holding cutoff in two columns (v16.1 printed them as a
+  half-open interval, which suggested a threshold in between; no monotonicity in the cutoff is claimed); the
+  macros `ctl*` of the control.
+* `cert21/cert21_eval.c`: comment only. The relative error of the computed factor τ̂^b/b! is ≤ 2.36·b·u, not
+  (b+1)u as the comment and the text of v16.1 said (τ̂ carries 1.352u: the rounding of π and one product; then b
+  roundings). The bound in the code, 40u·Σ|terms|, covers it: 23.6u + 1u + 10.1u < 40u. The binary and every
+  result are unchanged.
+
+Paper:
+
+* Lemma 14.1 is stated for T′ ≥ 2π (v16.1: T′ ≥ e). The proof uses log(T′/2π) ≥ 0; for e ≤ T′ < 2π the stated
+  inequality fails (T′ = e, t = 2). Every use has T′ ≥ 14.
+* Proposition 17.3(d): the rounding count above.
+* Section 10.6: Cap_a is more than 300 times below the slack in every row of Table 6 (smallest ratio 338), not
+  "four orders" below.
+* Section 17.7: the law X = √(T/2π)·e^{c/h} for windows of bounded length is called empirical.
+* Lemma 17.8, Lemma 17.9, Theorem 17.10(b), Corollary 17.11: finitely many zeros to the right of ½ + h′ are
+  allowed (their residues are O(e^{L/2}/(LT²))). The threshold depth of the uniform law is Θ_∞ − ½, where
+  Θ_∞ = lim_R sup{Re ρ : Im ρ ≥ R}, for every α in (½, 2); the law at every depth is equivalent to
+  "for every h > 0 only finitely many zeros have |Re ρ − ½| ≥ h".
+* Remark 17.12(4): under RH the prime sum is O((log T)^{1−2h+δ}) (v16.1: 1−h+δ), from two lengths a·log log T and
+  λa·log log T with λ → 1; this is the exponent of the classical bound for ζ′/ζ(σ+it).
+* Literature: Bohr–Jessen, Jessen–Wintner, Ihara, Ihara–Matsumoto for the random model; Chirre–Gonçalves for the
+  conditional bound of ζ′/ζ; the size of the verification of Hiary–Ireland–Kyi (1,399,910 zeros near 10²⁸).
 
 ## Changes in v16.1 (after three external reviews of v16)
 

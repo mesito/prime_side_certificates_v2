@@ -11,7 +11,7 @@ Order (each step writes into results/ or cert21/):
     validate_identity.py, optimal_checks.py, block_scan.py E2|E3, sites.py       Sections 12-14 (double precision)
     dirichlet_L.py                                                                Section 15
     height21_*.py, plot_height21.py                                               Section 16
-    cert21/cert21_pipeline.py (only with the argument cert21), necessity.py, limit_model.py, plot_cert21.py     Section 17
+    cert21/cert21_pipeline.py (only with the argument cert21), necessity.py, limit_model.py, limit_model_control.py, plot_cert21.py     Section 17
     gen_tex.py                                                                    numbers and tables
     check_sync.py MANUSCRIPT.tex      (separately) checks that a manuscript prints exactly these numbers and tables
 """
@@ -44,6 +44,7 @@ STEPS = [
     ("cert21heavy", [os.path.join("cert21", "cert21_pipeline.py")]),
     ("cert21", ["necessity.py"]),
     ("cert21", ["limit_model.py"]),
+    ("cert21", ["limit_model_control.py"]),
     ("cert21", ["plot_cert21.py"]),
     ("tex", ["gen_tex.py"]),
 ]
