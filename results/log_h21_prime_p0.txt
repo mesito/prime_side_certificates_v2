@@ -1,0 +1,7 @@
+{"Cref_minus_B": 1243, "g0": 144176897509546967040, "s_shift": 7203, "Lc": 44.57969560805352, "L": 22.28984780402676, "N": 4790246957, "nmodes": 70001, "H": [0.5, 0.4, 0.3, 0.2, 0.1, 0.05], "part": 0, "nparts": 2}
+prime powers with k >= 2: 7288
+  segment 0: terms 3965097, 18 s
+  segment 20: terms 37068404, 58 s
+  segment 40: terms 68349375, 99 s
+  segment 60: terms 98912950, 139 s
+DONE {'terms': 114014978, 'seconds': 159.0}

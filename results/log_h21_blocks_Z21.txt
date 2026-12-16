@@ -1,0 +1,8 @@
+Z21 calL 44.579696 grid 257849 sub-blocks 1 of 9000 zeros
+y = 1.05: 4 s
+y = 2.1: 9 s
+y = 4.2: 13 s
+y = 6.3: 17 s
+y = 10.5: 21 s
+y = 16.8: 25 s
+DONE 25.3

@@ -1,0 +1,6 @@
+{"Cref_minus_B": 1243, "g0": 144176897509546967040, "s_shift": 7203, "Lc": 44.57969560805352, "L": 22.28984780402676, "N": 4790246957, "nmodes": 70001, "H": [0.5, 0.4, 0.3, 0.2, 0.1, 0.05], "part": 1, "nparts": 2}
+  segment 1: terms 3645744, 4 s
+  segment 21: terms 36546949, 41 s
+  segment 41: terms 67782099, 77 s
+  segment 61: terms 98319695, 115 s
+DONE {'terms': 111546692, 'seconds': 135.0}

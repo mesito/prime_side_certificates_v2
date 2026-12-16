@@ -1,0 +1,7 @@
+numpy>=2.0
+scipy>=1.13
+matplotlib>=3.8
+python-flint>=0.7
+finufft>=2.2
+mpmath>=1.3
+# Section 17 (folder cert21) also needs a C compiler (gcc) with unsigned __int128 and fma.

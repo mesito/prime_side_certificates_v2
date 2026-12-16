@@ -1,16 +1,19 @@
-"""gen_tex.py -- every number and table of the v15 sections of the paper, generated from the
+"""gen_tex.py -- every number and table of Sections 12--17 of the paper, generated from the
 result files in results/ (nothing is typed by hand).
 
 Writes, into the directory given as argument (default results/tex/):
-    v15_numbers.tex      macros  \\vn{key}
+    v16_numbers.tex      macros  \\vn{key}
     tab_validA.tex, tab_blockE2.tex, tab_blockE3.tex, tab_blockopt.tex, tab_growth.tex,
     tab_tight.tex, tab_ladder.tex, tab_laddersites.tex, tab_optsites.tex,
-    tab_dirclosure.tex, tab_dirscan.tex, tab_dhcomp.tex, tab_dirbigq.tex
+    tab_dirclosure.tex, tab_dirscan.tex, tab_dhcomp.tex, tab_dirbigq.tex,
+    tab_h21prime.tex, tab_h21cost.tex, tab_h21y.tex,
+    tab_c21.tex, tab_c21cost.tex, tab_c21nec.tex   (Section 17; from cert21/*.json and results/necessity.json)
 Rounding: certified upper bounds are rounded up, certified lower bounds (slacks) down;
 double-precision observations are rounded to nearest.
 
 Usage:  python gen_tex.py [outdir]
 """
+import json
 import math
 import os
 import sys
@@ -335,13 +338,303 @@ write("tab_dirbigq.tex", table(
     "characters, and in parentheses the share of points with $C^\\chi\\ge2$ (omitted when it is zero). Prime side, double precision.",
     "ccl" + "c" * len(hs), "$\\theta$ & prime powers & character & " + " & ".join(f"$h={h:g}$" for h in hs), rows))
 
+# ------------------------------------------------------------------ Section 16: height 10^21
+cl = psc15.load_json("height21_closure_a0.500.json")
+NUM["hN"] = ti(cl["N"])
+NUM["hTerms"] = ti(cl["terms"])
+NUM["hL"] = f"{cl['L']:.4f}"
+NUM["hcalL"] = f"{cl['Lc']:.4f}"
+NUM["hPoints"] = ti(cl["rows"][0]["points"])
+NUM["hStreamMin"] = f"{cl['stream_seconds'] / 60:.0f}"
+NUM["hClosMax"] = sci(max(r["closure_max"] for r in cl["rows"]), 1)
+NUM["hClosCoreMax"] = sci(max(r["closure_core_max"] for r in cl["rows"]), 1)
+NUM["hPassMin"] = f"{100 * min(r['pass_share'] for r in cl['rows']):.1f}"
+NUM["hPassMax"] = f"{100 * max(r['pass_share'] for r in cl['rows']):.1f}"
+rat = [r["C_sd"] / r["sd_diag"] for r in cl["rows"]]
+NUM["hSdRatioMin"] = f"{min(rat):.4f}"
+NUM["hSdRatioMax"] = f"{max(rat):.4f}"
+dev = [r["sd_theorem"] / r["sd_diag"] - 1 for r in cl["rows"]]
+NUM["hPNTdevMin"] = f"{100 * min(dev):.0f}"
+NUM["hPNTdevMax"] = f"{100 * max(dev):.0f}"
+mo = psc15.load_json("height21_moments.json")
+NUM["cfourstar"] = f"{up(mo['c4_star'], 2):.2f}"
+NUM["hT"] = sci(mo["T"], 3)
+fr = [r["F_fraction_lower"] for r in mo["rows"]]
+NUM["hFmin"] = f"{dn(min(fr), 4):.4f}"
+NUM["hFmax"] = f"{dn(max(fr), 4):.4f}"
+mrow = {round(r["H"], 3): r for r in mo["rows"]}
+rows = []
+for r in cl["rows"]:
+    m = mrow[round(r["H"], 3)]
+    rows.append(f"${r['H']:g}$ & ${r['y']:.2f}$ & ${sci(r['closure_max'], 1)}$ & ${sci(r['closure_core_max'], 1)}$ & "
+                f"${r['C_mean']:.5f}$ & ${r['C_sd']:.4f}$ & ${r['sd_diag']:.4f}$ & ${r['sd_theorem']:.4f}$ & "
+                f"${r['C_max']:.3f}$ & ${100 * r['pass_share']:.1f}$ & ${dn(100 * m['F_fraction_lower'], 2):.2f}$")
+write("tab_h21prime.tex", table(
+    "tab:h21prime",
+    f"The prime side at $e^L=\\vn{{hN}}$, $L=\\tfrac12\\cL$, $\\cL=\\vn{{hcalL}}$, against the zero side of the window of "
+    f"$10^4$ zeros at $1.44\\times10^{{20}}$, on {ti(cl['rows'][0]['points'])} points of step $0.02$: largest difference "
+    "of the two sides of \\eqref{eq:A} on the whole grid and at distance $\\ge300$ from its ends; mean, standard deviation and maximum "
+    "of $C_{L,H}$ from the primes; $\\sqrt{2A_2}/L$ (Theorem~\\ref{thm:moments}) and $\\sigma(HL)$ \\eqref{eq:sigma}; "
+    "share of the points with $C<2$ (in \\%), and the lower bound of Corollary~\\ref{cor:nowindow} for the share of $[T,2T]$, "
+    f"$T=2\\pi e^{{2L}}$, where $C\\ge2$ (in \\%; rigorous). Prime side and zero side in double precision.",
+    "ccccccccccc", "$H$ & $y$ & diff. & diff. core & mean $C$ & sd $C$ & $\\sqrt{2A_2}/L$ & $\\sigma(HL)$ & $\\max C$ & pass & $|F|/T\\ge$",
+    rows, size="\\scriptsize", tabcolsep="3pt"))
+
+zs = psc15.load_json("height21_zero_side.json")
+NUM["hInterior"] = ti(zs["interior_zeros"])
+NUM["hGrid"] = ti(zs["grid_points"])
+NUM["hSpan"] = f"{zs['span']:.1f}"
+NUM["hSpacing"] = f"{2 * math.pi / zs['calL']:.5f}"
+rows = []
+for r in sorted(zs["alpha_needed"], key=lambda r: -r["y"]):
+    a = r["alpha_whole"]
+    at = r.get("at_alpha_whole", {})
+    rows.append(f"${r['h']:.4g}$ & ${r['y']:.2f}$ & ${a:.2f}$ & ${(a - 0.5) * r['y']:.2f}$ & "
+                f"${r['alpha_U100_median']:.2f}$ ({r['alpha_U100_min']:.2f}--{r['alpha_U100_max']:.2f}) & "
+                f"${r['alpha_U30_median']:.2f}$ ({r['alpha_U30_min']:.2f}--{r['alpha_U30_max']:.2f}) & "
+                f"${at.get('sd', float('nan')):.3f}$ & ${at.get('m', float('nan')):.2f}$")
+write("tab_h21cost.tex", table(
+    "tab:h21cost",
+    f"The cost of the criterion at $1.44\\times10^{{20}}$ (zero side, $10^4$ zeros of \\cite{{Odlyzko}}, \\vn{{hGrid}} points of step "
+    "$0.005$): the smallest $\\alpha$ of the grid $0.50,0.51,\\dots,1.60$ from which on $C_{\\alpha\\cL,h}<2$ on the whole window, "
+    "$(\\alpha-\\frac12)y$, the same for the sub-windows of length $200$ and $60$ (median, and range in parentheses), and at the "
+    "$\\alpha$ of the whole window the standard deviation of $C$ and $\\kappa=(\\max C-\\operatorname{mean}C)/\\operatorname{sd}C$. "
+    "Numerical observations, not certificates.",
+    "cccccccc", "$h$ & $y$ & $\\alpha$ & $(\\alpha-\\frac12)y$ & $\\alpha$, $|I|=200$ & $\\alpha$, $|I|=60$ & sd $C$ & $\\kappa$", rows,
+    size="\\scriptsize", tabcolsep="4pt"))
+for o in zs["optimal"]:
+    key = f"opt{int(round(100 * o['alpha']))}h{int(round(100 * o['h']))}"
+    NUM[key + "box"] = f"{100 * o['box_pass_share']:.2f}"
+    NUM[key + "opt"] = f"{100 * o['opt_pass_share']:.2f}"
+    NUM[key + "gain"] = f"{o['gain_median']:.4f}"
+cc = [(r["alpha_whole"] - 0.5) * r["y"] for r in zs["alpha_needed"] if r["y"] >= 4]
+NUM["hcCostMin"] = f"{min(cc):.2f}"
+NUM["hcCostMax"] = f"{max(cc):.2f}"
+byh = {round(r["h"], 6): r for r in zs["alpha_needed"]}
+for nm, h in (("A", 0.5), ("B", 0.3), ("C", 0.1)):
+    a = byh[h]["alpha_whole"]
+    NUM["hAlpha" + nm] = f"{a:.2f}"
+    NUM["hX" + nm] = sci(math.exp(a * zs["calL"]), 1)
+NUM["hXratioA"] = f"{math.exp(byh[0.5]['alpha_whole'] * zs['calL']) / cl['N']:.0f}"
+g05 = [o["gain_median"] for o in zs["optimal"] if o["alpha"] == 0.5]
+NUM["hOptGainMin"] = f"{min(g05):.4f}"
+NUM["hOptGainMax"] = f"{max(g05):.4f}"
+NUM["hOptPts"] = ti(zs["optimal"][0]["points"])
+
+su = psc15.load_json("height21_summary.json")
+rows = []
+for k, y in enumerate([r["y"] for r in su["E3"]["rows"]]):
+    e2, e3, z = su["E2"]["rows"][k], su["E3"]["rows"][k], su["Z21"]["rows"][k]
+    rows.append(f"${y:g}$ & ${e2['alpha_median']:.3f}$ ({e2['alpha_min']:.3f}--{e2['alpha_max']:.3f}) & "
+                f"${e3['alpha_median']:.3f}$ ({e3['alpha_min']:.3f}--{e3['alpha_max']:.3f}) & ${z['alpha_median']:.3f}$ & "
+                f"${e3['c']:.2f}$ & ${z['c']:.2f}$ & ${e3['kappa_median']:.2f}$ & ${z['kappa_median']:.2f}$")
+write("tab_h21y.tex", table(
+    "tab:h21y",
+    f"Equal normalised depth $y=h\\cL$ at three heights: blocks of $9000$ consecutive zeros ({su['E2']['blocks']} blocks of E2, "
+    f"$\\cL={su['E2']['calL']:.3f}$; {su['E3']['blocks']} of E3, $\\cL={su['E3']['calL']:.3f}$; the window at $1.44\\times10^{{20}}$, "
+    f"$\\cL={su['Z21']['calL']:.3f}$). For each block the smallest $\\alpha$ of the grid $0.500,0.525,\\dots,1.600$ from which on the "
+    "block passes ($C<2$ at every point of step $0.01$); median and range over the blocks; $c=(\\alpha-\\frac12)y$ for the medians; "
+    "$\\kappa$ as in Table~\\ref{tab:h21cost} (median over the blocks). Zero side, double precision.",
+    "cccccccc", "$y$ & E2 & E3 & $10^{21}$ & $c$ E3 & $c$ $10^{21}$ & $\\kappa$ E3 & $\\kappa$ $10^{21}$", rows,
+    size="\\scriptsize", tabcolsep="4pt"))
+cs = [r["c"] for nm in ("E3", "Z21") for r in su[nm]["rows"] if r["y"] >= 4]
+NUM["hcMin"] = f"{min(cs):.2f}"
+NUM["hcMax"] = f"{max(cs):.2f}"
+ks = [r["kappa_median"] for nm in ("E2", "E3", "Z21") for r in su[nm]["rows"]]
+NUM["hkMin"] = f"{min(ks):.2f}"
+NUM["hkMax"] = f"{max(ks):.2f}"
+vr = [v["ratio"] for nm in ("E2", "E3", "Z21") for r in su[nm]["rows"] for v in r["variance"] if v["alpha"] <= 1.0]
+NUM["hVarRatioMin"] = f"{min(vr):.3f}"
+NUM["hVarRatioMax"] = f"{max(vr):.3f}"
+pr = su["price"]
+NUM["hLamMin"] = f"{min(q['lam'] for q in pr):.1f}"
+NUM["hLamMax"] = f"{max(q['lam'] for q in pr):.1f}"
+NUM["hSigBelowMin"] = f"{100 * (1 - max(q['sigma_over_asym'] for q in pr)):.0f}"
+NUM["hSigBelowMax"] = f"{100 * (1 - min(q['sigma_over_asym'] for q in pr)):.0f}"
+NUM["hcPredMin"] = f"{min(q['c_pred'] for q in pr):.2f}"
+NUM["hcPredMax"] = f"{max(q['c_pred'] for q in pr):.2f}"
+kw = [r["at_alpha_whole"]["m"] for r in zs["alpha_needed"] if "at_alpha_whole" in r]
+NUM["hkWinMin"] = f"{min(kw):.2f}"
+NUM["hkWinMax"] = f"{max(kw):.2f}"
+md = [abs(v["mean_minus_inv_alpha"]) * v["alpha"] for nm in ("E2", "E3", "Z21") for r in su[nm]["rows"] for v in r["variance"]]
+NUM["hMeanDev"] = sci(max(md), 1)
+
+
+# ------------------------------------------------------------------ Section 17: the certificate at 1.44e20
+C21 = os.path.join(psc15.HERE, "cert21")
+
+
+def c21json(name):
+    with open(os.path.join(C21, name)) as fh:
+        return json.load(fh)
+
+
+def primes_log(name):
+    """(number of primes, end of range) from a log line 'done primes=... range=[lo,hi)' of cert21_moments."""
+    with open(os.path.join(C21, name)) as fh:
+        txt = fh.read()
+    n = int(txt.split("primes=")[1].split()[0])
+    hi = int(txt.split(",")[1].split(")")[0])
+    return n, hi
+
+
+def ceil4(x):
+    return math.ceil(x * 1e4 - 1e-9) / 1e4
+
+
+def off_lo(a):
+    """lower end of t0 + [a, b] minus B21, rounded inwards (up) to 0.1"""
+    v = math.ceil((1243 + a) * 10 - 1e-9) / 10
+    return v
+
+
+def off_hi(b):
+    return math.floor((1243 + b) * 10 + 1e-9) / 10
+
+
+def fmt_off(v, signed=False):
+    s = f"{abs(v):,.1f}".replace(",", "\\,")
+    if s.endswith(".0"):
+        s = s[:-2]
+    if signed:
+        return ("-" if v < 0 else "+") + s
+    assert v > 0
+    return s
+
+
+lad = {"A": c21json("ladder_L26p76.json"), "B": c21json("ladder_L27p73.json")}
+WIN = (538.498 - 1243, 1947.742 - 1243)
+n_small = len(psc15.primes_upto(1 << 20))
+pw0, hiA = primes_log("log_w0.txt")[0], primes_log("log_w1.txt")[1]
+pA = n_small + pw0 + primes_log("log_w1.txt")[0]
+pB = pA + primes_log("log_e0.txt")[0] + primes_log("log_e1.txt")[0]
+hiB = primes_log("log_e1.txt")[1]
+NUM["cAprimes"], NUM["cBprimes"] = ti(pA), ti(pB)
+NUM["cAhi"], NUM["cBhi"] = ti(hiA), ti(hiB)
+calL = lad["A"]["Lup"]
+NUM["cCalL"] = f"{calL:.4f}"
+NUM["cEbar"] = f"{up(lad['A']['Ebar'], 2):.2f}"
+sel = {}
+for nm, d in lad.items():
+    rows_ = d["rows"]
+    L = d["L"]
+    NUM[f"c{nm}jL"] = ti(d["jL"])
+    NUM[f"c{nm}L"] = f"{math.floor(L * 1e5) / 1e5:.5f}\\ldots"
+    NUM[f"c{nm}alpha"] = f"{L / calL:.4f}"
+    NUM[f"c{nm}X"] = sci(math.exp(L), 3)
+    NUM[f"c{nm}rungs"] = ti(len(rows_))
+    NUM[f"c{nm}nodes"] = ti(sum(r["nodes"] for r in rows_))
+    NUM[f"c{nm}sec"] = ti(round(d["seconds"]))
+    NUM[f"c{nm}err"] = sci(max(r["errS"] for r in rows_) * 1.05, 1)
+    NUM[f"c{nm}slack"] = sci(math.floor(min(r["minslack"] for r in rows_) * 1e8) / 1e8, 1)
+    NUM[f"c{nm}far"] = f"{up(max(r['maxFar'] for r in rows_), 3):.3f}"
+    NUM[f"c{nm}wterm"] = f"{up(d['wterm'], 5):.5f}"
+    wide = [r for r in rows_ if r["a"] <= -5000][-1]
+    win = [r for r in rows_ if r["a"] <= WIN[0] and r["b"] >= WIN[1]][-1]
+    fin = rows_[-1]
+    for key, r in (("wide", wide), ("win", win), ("fin", fin)):
+        NUM[f"c{nm}{key}Beta"] = f"{ceil4(0.5 + r['h']):.4f}"
+        NUM[f"c{nm}{key}A"] = fmt_off(off_lo(r["a"]), signed=(key == "wide"))
+        NUM[f"c{nm}{key}B"] = fmt_off(off_hi(r["b"]))
+        NUM[f"c{nm}{key}Rung"] = str(r["i"])
+    keep = sorted({1, wide["i"], win["i"], fin["i"]} | {i for i in range(15, len(rows_) + 1, 15)})
+    sel[nm] = [r for r in rows_ if r["i"] in keep]
+t0f = float(lad["A"]["t0"])
+beta_bty = 1 - 1 / (4.896 * math.log(t0f))
+NUM["cBTY"] = f"{ceil4(beta_bty):.4f}"
+NUM["cRatio"] = f"{math.floor((0.5 - lad['B']['rows'][-1]['h']) * 4.896 * math.log(t0f)):d}"
+rows = []
+for nm, lab in (("A", "1"), ("B", "2")):
+    for r in sel[nm]:
+        iv = f"[{fmt_off(off_lo(r['a']), signed=True)},\\,{fmt_off(off_hi(r['b']), signed=True)}]"
+        rows.append(f"{lab} & ${r['i']}$ & ${r['H']:.6f}$ & ${r['h']:.6f}$ & ${ceil4(0.5 + r['h']):.4f}$ & ${iv}$ & "
+                    f"{ti(r['nodes'])} & ${up(r['maxC'], 5):.5f}$ & ${sci(up(r['maxFar'], 4), 1) if r['maxFar'] > 0 else '0'}$ & "
+                    f"${sci(math.floor(r['minslack'] * 1e9) / 1e9, 1)}$")
+    if nm == "A":
+        rows.append("\\midrule")
+write("tab_c21.tex", table(
+    "tab:c21",
+    "The two certified ladders of Theorem~\\ref{thm:cert21} (selected rungs; all rungs in \\texttt{ladder\\_L26p76.json}, "
+    "\\texttt{ladder\\_L27p73.json}). Ladder 1: prime powers below $e^L$, $L=\\vn{cAL}$; ladder 2: $L=\\vn{cBL}$. Rung $i$ uses "
+    "the kernel at level $h_{i-1}$ and proves that there is no zero with $|\\beta-\\frac12|\\ge h_i$ and $\\gamma-B$ in the interval "
+    "shown ($\\beta\\ge\\frac12+h_i$ rounded up in the fifth column); nodes of the rung, largest $\\bar C$ and $\\mathrm{Far}_i$ "
+    "at its nodes, and the smallest margin in (L2$'$), i.e. $\\min(s_{i,j}-w^2L^2/6)$.",
+    "cccccccccc", "ladder & $i$ & $h_{i-1}$ & $h_i$ & $\\beta\\ge$ & $\\gamma-B$ & nodes & $\\max\\bar C$ & $\\max\\mathrm{Far}$ & margin",
+    rows, size="\\scriptsize", tabcolsep="3pt"))
+
+ck = c21json("cert21_checks.json")
+NUM["chkTerms"] = ti(ck["direct"]["terms"])
+NUM["chkDiff"] = sci(ck["direct"]["max_diff"] * 1.05, 1)
+NUM["chkBound"] = sci(ck["direct"]["error_bound"], 1)
+NUM["chkZmax"] = sci(max(v["max_abs_diff"] for v in ck["zeros"]["rows"].values()) * 1.05, 1)
+NUM["chkZnodes"] = ti(next(iter(ck["zeros"]["rows"].values()))["nodes"])
+
+co = c21json("cost_window.json")
+sqrtT = math.exp(calL / 2)
+rows, over, cl_, ch_ = [], [], [], []
+for hk in ("0.5", "0.4", "0.36", "0.3"):
+    f, c = co["rows"][hk]["fail"], co["rows"][hk]["cert"]
+    h = float(hk)
+    cf, cc_ = (f["alpha"] - 0.5) * h * calL, (c["alpha"] - 0.5) * h * calL
+    cl_.append(cf); ch_.append(cc_)
+    law = sqrtT * math.exp(1.6 / h)
+    s16 = byh.get(round(h, 6))
+    x16 = math.exp(s16["alpha_whole"] * zs["calL"]) if s16 else None
+    if x16:
+        over.append(100 * (x16 / math.exp(c["L"]) - 1))
+    rows.append(f"${hk}$ & ${f['alpha']:.4f}$ & ${sci(math.exp(f['L']), 2)}$ & ${f['t_at_max']:.3f}$ & ${f['maxC_lo']:.5f}$ & "
+                f"${c['alpha']:.4f}$ & ${sci(math.exp(c['L']), 2)}$ & $({cf:.3f},\\,{cc_:.3f}]$ & ${sci(law, 1)}$ & "
+                + (f"${sci(x16, 1)}$" if x16 else "--"))
+r10 = co["rows"]["0.1"]["full_cutoff"]
+c10 = (r10["alpha"] - 0.5) * 0.1 * calL
+law10 = sqrtT * math.exp(1.6 / 0.1)
+rows.append(f"$0.1$ & ${r10['alpha']:.4f}$ & ${sci(math.exp(r10['L']), 2)}$ & ${r10['t_at_max']:.3f}$ & ${r10['maxC_lo']:.3f}$ & "
+            f"-- & -- & ${c10:.3f}$, -- & ${sci(law10, 1)}$ & ${sci(math.exp(byh[0.1]['alpha_whole'] * zs['calL']), 1)}$")
+write("tab_c21cost.tex", table(
+    "tab:c21cost",
+    "The price of the one-line criterion on the interior $[B+598.498,\\,B+1887.742]$ of Odlyzko's window, from the primes "
+    "(rigorous). \\emph{Fails}: a cutoff $X=e^L$ at which $C_{L,h}(t)\\ge2$ at the point $t$ shown ($t-B$, and the lower "
+    "bound $C_{\\mathrm{lo}}(t)$); \\emph{holds}: a cutoff at which $C_{\\mathrm{hi}}+w^2L^2/6<2$ at every node of the interior. "
+    "$c=(\\alpha-\\frac12)h\\cL$ at the two cutoffs (left: fails, right: holds). Law: $\\sqrt{t_0/2\\pi}\\,e^{1.6/h}$ from "
+    "\\eqref{eq:pricelaw}; Sec.~16: the zero-side estimate of Table~\\ref{tab:h21cost}, $\\alpha$ on the grid $0.01\\Z$. "
+    "Bisection tolerance $40$ bins of $2^{-13}$ in $L$; $h=0.5,0.4,0.36$ from the primes below $4.2\\times10^{11}$, "
+    "$h=0.3$ below $1.1\\times10^{12}$ (\\texttt{cost\\_window.json}).",
+    "cccccccccc", "& \\multicolumn{4}{c}{fails} & \\multicolumn{2}{c}{holds} & & & \\\\ $h$ & $\\alpha$ & $X$ & $t-B$ & $C_{\\mathrm{lo}}$ & "
+    "$\\alpha$ & $X$ & $c$ & law & Sec.~16", rows, size="\\scriptsize", tabcolsep="3pt"))
+NUM["costOverMin"] = f"{min(over):.0f}"
+NUM["costOverMax"] = f"{max(over):.0f}"
+NUM["costcMin"] = f"{math.floor(min(cl_) * 100) / 100:.2f}"
+NUM["costcMax"] = f"{math.ceil(max(ch_) * 100) / 100:.2f}"
+NUM["costTenC"] = f"{math.floor(r10['maxC_lo'] * 100) / 100:.2f}"
+NUM["costTenT"] = f"{r10['t_at_max']:.3f}"
+NUM["costTenLaw"] = sci(law10, 1)
+
+ne = psc15.load_json("necessity.json")
+rows = []
+for r in ne["rows"]:
+    rows.append(f"${r['h']:g}$ & ${dn(r['A2_lower'], 4):.4f}$ & ${up(r['c4_upper'], 4):.4f}$ & ${dn(r['share0'], 5):.5f}$ & "
+                f"$1/{up(r['inv_share0'], 2):.2f}$ & ${r['c0_down']:.3f}$")
+write("tab_c21nec.tex", table(
+    "tab:c21nec",
+    "The constants of Theorem~\\ref{thm:necessity}: lower bounds for $A_2(h)$ (sum over $n\\le10^7$), upper bounds for $c_4(h)$, "
+    "the bound for $\\liminf|F_T|/T$ at $c=0$, and lower bounds for $c_0(h)$ (\\texttt{necessity.py}).",
+    "cccccc", "$h$ & $A_2(h)\\ge$ & $c_4(h)\\le$ & bound at $c=0$ & & $c_0(h)\\ge$", rows, size="\\footnotesize"))
+sh = [r["share0"] for r in ne["rows"]]
+NUM["necShareMin"] = f"{dn(min(sh), 4):.4f}"
+NUM["necShareMax"] = f"{dn(max(sh), 4):.4f}"
+c0s = [r["c0_down"] for r in ne["rows"]]
+NUM["necCzeroMin"] = f"{min(c0s):.3f}"
+NUM["necCzeroMax"] = f"{max(c0s):.3f}"
+NUM["necGapMin"] = f"{math.floor(1.6 / max(c0s)):d}"
+NUM["necGapMax"] = f"{math.ceil(1.6 / min(c0s)):d}"
+
 # ------------------------------------------------------------------ macros
 lines = ["% generated by gen_tex.py from the files in results/ -- do not edit",
          "\\makeatletter",
-         "\\newcommand{\\vn}[1]{\\@ifundefined{vn@#1}{\\PackageError{v15}{undefined number #1}{}}{\\csname vn@#1\\endcsname}}",
+         "\\newcommand{\\vn}[1]{\\@ifundefined{vn@#1}{\\PackageError{v16}{undefined number #1}{}}{\\csname vn@#1\\endcsname}}",
          "\\makeatother"]
 for k in sorted(NUM):
     lines.append(f"\\expandafter\\def\\csname vn@{k}\\endcsname{{{NUM[k]}}}")
-write("v15_numbers.tex", "\n".join(lines) + "\n")
+write("v16_numbers.tex", "\n".join(lines) + "\n")
 for k in sorted(NUM):
     print(f"  {k:20s} {NUM[k]}")
