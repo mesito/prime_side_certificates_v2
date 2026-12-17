@@ -4,6 +4,8 @@
     python run_all.py certified    only the certified ladder of Section 14 (about 2.5 minutes, no data file)
     python run_all.py height21     only Section 16 (about 75 minutes; needs data/zeros4.gz)
     python run_all.py cert21       Section 17: the whole chain of cert21/cert21_pipeline.py (several hours, ~0.5 GB)
+    python run_all.py cert21 --force   the same, every step recomputed even where its result file exists (use this for an
+                                   independent repetition: the repository ships the result files of the paper's run)
     python run_all.py tex          only gen_tex.py (numbers and tables from the result files)
 
 Order (each step writes into results/ or cert21/):
@@ -52,7 +54,10 @@ GROUPS = {"all": {"certified", "all", "height21", "cert21", "tex"}, "certified":
           "height21": {"height21", "tex"}, "cert21": {"cert21heavy", "cert21", "tex"}, "tex": {"tex"}}
 
 if __name__ == "__main__":
-    mode = sys.argv[1] if len(sys.argv) > 1 else "all"
+    args = [a for a in sys.argv[1:] if not a.startswith("--")]
+    flags = [a for a in sys.argv[1:] if a.startswith("--")]
+    assert set(flags) <= {"--force"}, f"unknown option {flags}; only --force (passed to cert21_pipeline.py)"
+    mode = args[0] if args else "all"
     assert mode in GROUPS, f"unknown mode {mode}; one of {sorted(GROUPS)}"
     for name in ("block_scan_E2_cells.json", "block_scan_E3_cells.json"):      # restart files of block_scan.py
         p = os.path.join(HERE, "results", name)
@@ -61,6 +66,8 @@ if __name__ == "__main__":
     for kind, cmd in STEPS:
         if kind not in GROUPS[mode]:
             continue
+        if kind == "cert21heavy":
+            cmd = cmd + flags
         t0 = time.time()
         print(">>>", " ".join(cmd), flush=True)
         subprocess.run([sys.executable] + cmd, cwd=HERE, check=True)

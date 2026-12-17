@@ -12,10 +12,12 @@
     "maxC_hi": 2.000075877474742,
     "maxC_lo": 2.0000758233097384,
     "t_at_max": 1103.6777289210745,
+    "maxC_hi_cover": 2.000075877474742,
     "cert": false,
     "fail": true,
     "err": 3.409623757853379e-07,
-    "nodes": 105057
+    "nodes": 105057,
+    "nodes_cover": 105059
    },
    "cert": {
     "jL": 206703,
@@ -25,10 +27,12 @@
     "maxC_hi": 1.9959551666774258,
     "maxC_lo": 1.995955111181701,
     "t_at_max": 1103.6777289210745,
+    "maxC_hi_cover": 1.9959551666774258,
     "cert": true,
     "fail": false,
     "err": 3.500707719550915e-07,
-    "nodes": 105057
+    "nodes": 105057,
+    "nodes_cover": 105059
    },
    "moments": "mom_full.bin"
   },
@@ -41,10 +45,12 @@
     "maxC_hi": 2.000051180759098,
     "maxC_lo": 2.000051102243898,
     "t_at_max": 702.4006266564938,
+    "maxC_hi_cover": 2.000051180759098,
     "cert": false,
     "fail": true,
     "err": 5.100539764503314e-07,
-    "nodes": 105057
+    "nodes": 105057,
+    "nodes_cover": 105059
    },
    "cert": {
     "jL": 213356,
@@ -54,10 +60,12 @@
     "maxC_hi": 1.9955895116494975,
     "maxC_lo": 1.995589430950457,
     "t_at_max": 702.4006266564938,
+    "maxC_hi_cover": 1.9955895116494975,
     "cert": true,
     "fail": false,
     "err": 5.254401261660767e-07,
-    "nodes": 105057
+    "nodes": 105057,
+    "nodes_cover": 105059
    },
    "moments": "mom_full.bin"
   },
@@ -70,10 +78,12 @@
     "maxC_hi": 2.0001110386995866,
     "maxC_lo": 2.000110938632271,
     "t_at_max": 1887.2719309119693,
+    "maxC_hi_cover": 2.0001110386995866,
     "cert": false,
     "fail": true,
     "err": 6.631965781700502e-07,
-    "nodes": 105057
+    "nodes": 105057,
+    "nodes_cover": 105059
    },
    "cert": {
     "jL": 217684,
@@ -83,10 +93,12 @@
     "maxC_hi": 1.995512477237575,
     "maxC_lo": 1.995512374225584,
     "t_at_max": 1887.2719309119693,
+    "maxC_hi_cover": 1.995512477237575,
     "cert": true,
     "fail": false,
     "err": 6.843283103575108e-07,
-    "nodes": 105057
+    "nodes": 105057,
+    "nodes_cover": 105059
    },
    "moments": "mom_full.bin"
   },
@@ -99,10 +111,12 @@
     "maxC_hi": 2.0000930981047866,
     "maxC_lo": 2.0000929444173683,
     "t_at_max": 1887.2719309119693,
+    "maxC_hi_cover": 2.0000930981047866,
     "cert": false,
     "fail": true,
     "err": 1.0541630832695113e-06,
-    "nodes": 105057
+    "nodes": 105057,
+    "nodes_cover": 105059
    },
    "cert": {
     "jL": 225346,
@@ -112,10 +126,12 @@
     "maxC_hi": 1.9950468311848017,
     "maxC_lo": 1.99504667231672,
     "t_at_max": 1887.2719309119693,
+    "maxC_hi_cover": 1.9950468311848017,
     "cert": true,
     "fail": false,
     "err": 1.0925390937338642e-06,
-    "nodes": 105057
+    "nodes": 105057,
+    "nodes_cover": 105059
    },
    "moments": "mom_ext.bin"
   },
@@ -128,13 +144,15 @@
     "maxC_hi": 2.681968850072423,
     "maxC_lo": 2.681968734465708,
     "t_at_max": 857.5044920811868,
+    "maxC_hi_cover": 2.681968850072423,
     "cert": false,
     "fail": true,
     "err": 7.735084127812299e-07,
-    "nodes": 105057
+    "nodes": 105057,
+    "nodes_cover": 105059
    },
    "moments": "mom_full.bin"
   }
  },
- "seconds": 539.0922932624817
+ "seconds": 400.8974769115448
 }

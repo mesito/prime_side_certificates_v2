@@ -3,10 +3,12 @@
 provably holds (class Cost of cert21_cost.py).
 
 For each depth h the cutoff L = (jL + 1/2)/8192 is bisected (tolerance 40 bins of 2^-13) between a cutoff at which the
-criterion fails rigorously at an explicit point of the window ('fail': max C_lo >= 2) and one at which it holds at
-every node ('cert': max C_hi + w^2 L^2/6 < 2).  Each of the two statements is proved; C_{L,h}(t) is not monotone in L,
-so the pair is not a proved bracket of the smallest sufficient cutoff (nothing is claimed about cutoffs in between or
-below the failing one).  h = 0.5, 0.4, 0.36 use the primes below 4.2e11 (mom_full.bin),
+criterion fails rigorously at an explicit point of the window ('fail': max C_lo >= 2 over the nodes of the interior)
+and one at which it certifies the whole interior ('cert': C_hi + w^2 L^2/6 < 2 at every node of a cover of the interior,
+so that by Corollary 13.4 there is no pair at depth h at any ordinate of the interior, given no deeper zero; this is
+not C_{L,h}(t) < 2 between the nodes).  Each of the two statements is proved; C_{L,h}(t) is not monotone in L, so the
+pair is not a proved bracket of the smallest sufficient cutoff (nothing is claimed about cutoffs in between or below
+the failing one).  v16.3: 'cert' on the cover (cert21_cost.py), which adds one node beyond each end of the interior.  h = 0.5, 0.4, 0.36 use the primes below 4.2e11 (mom_full.bin),
 h = 0.3 those below 1.1e12 (mom_ext.bin).  At h = 0.1 the full cutoff L = 26.763 is evaluated only (it fails).
 Output: cost_window.json
 """
@@ -41,7 +43,7 @@ def main():
         f, c = costs[mom].thresholds(h, jl(a0), jl(a1), tol=40)
         out["rows"][str(h)] = dict(fail=f, cert=c, moments=mom)
         print(f"h={h}: fails at L={f['L']:.5f} (C_lo={f['maxC_lo']:.6f} at B+{f['t_at_max']:.3f}), "
-              f"holds at L={c['L']:.5f} (C_hi={c['maxC_hi']:.6f})", flush=True)
+              f"holds at L={c['L']:.5f} (C_hi on the cover={c['maxC_hi_cover']:.6f})", flush=True)
     r = costs["mom_full.bin"].at(219246, 0.1)
     out["rows"]["0.1"] = dict(full_cutoff=r, moments="mom_full.bin")
     print(f"h=0.1 at L={r['L']:.5f}: max C_lo={r['maxC_lo']:.4f} at B+{r['t_at_max']:.3f}", flush=True)

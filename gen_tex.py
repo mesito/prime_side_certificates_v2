@@ -167,11 +167,15 @@ for name, d in (("E2", dE2), ("E3", dE3)):
     a50 = [d["growth"]["alpha50"][str(N)] for N in Ns]
     nb = [d["n_zeros"] // N for N in Ns]
     rows.append(f"{name} & " + " & ".join(f"${a:.3f}$" for a in a50))
-    Zb = psc15.load_block(name)                     # same count as in block_scan.scan (growth part)
-    zr = Zb - Zb[0]
-    inner = int(np.searchsorted(zr, math.floor((zr[-1] - 1000.0) / 0.01) * 0.01)
-                - np.searchsorted(zr, math.ceil(1000.0 / 0.01) * 0.01))
-    rows.append("\\quad blocks & " + " & ".join(str(inner // N) for N in Ns))
+    if "blocks" in d["growth"]:                     # stored by block_scan.py (v16.3); no data file needed
+        blocks = [d["growth"]["blocks"][str(N)] for N in Ns]
+    else:                                           # older result files: the same count from the zeros
+        Zb = psc15.load_block(name)
+        zr = Zb - Zb[0]
+        inner = int(np.searchsorted(zr, math.floor((zr[-1] - 1000.0) / 0.01) * 0.01)
+                    - np.searchsorted(zr, math.ceil(1000.0 / 0.01) * 0.01))
+        blocks = [inner // N for N in Ns]
+    rows.append("\\quad blocks & " + " & ".join(str(b) for b in blocks))
     res = []
     for f in (np.sqrt(np.log(Ns)), np.log(Ns), np.log(np.log(Ns))):
         M = np.vstack([np.ones(len(Ns)), f]).T
@@ -572,6 +576,10 @@ NUM["chkBound"] = sci(ck["direct"]["error_bound"], 1)
 NUM["chkZmax"] = sci(max(v["max_abs_diff"] for v in ck["zeros"]["rows"].values()) * 1.05, 1)
 NUM["chkZnodes"] = ti(next(iter(ck["zeros"]["rows"].values()))["nodes"])
 
+bi = c21json("binning.json")
+assert bi["prime_powers_within_eta"] == 0 and bi["all_program_bins_exact"] and bi["eta"] >= 3.6e-15
+NUM["binBoundaries"] = ti(bi["boundaries_checked"])
+NUM["binIntegers"] = ti(bi["integers_within_eta"])
 co = c21json("cost_window.json")
 sqrtT = math.exp(calL / 2)
 rows, over, cl_, ch_ = [], [], [], []
@@ -596,16 +604,23 @@ rows.append(f"$0.1$ & ${r10['alpha']:.4f}$ & ${sci(math.exp(r10['L']), 2)}$ & ${
 write("tab_c21cost.tex", table(
     "tab:c21cost",
     "The price of the one-line criterion on the interior $[B+598.498,\\,B+1887.742]$ of Odlyzko's window, from the primes: "
-    "for each $h$ a cutoff at which the criterion provably fails and one at which it provably holds (each of the two statements "
-    "is rigorous; no monotonicity in the cutoff is claimed). \\emph{Fails}: a cutoff $X=e^L$ at which $C_{L,h}(t)\\ge2$ at the point $t$ shown ($t-B$, and the lower "
-    "bound $C_{\\mathrm{lo}}(t)$); \\emph{holds}: a cutoff at which $C_{\\mathrm{hi}}+w^2L^2/6<2$ at every node of the interior. "
-    "The two columns $c$ give $c=(\\alpha-\\frac12)h\\cL$ at the cutoff which fails and at the cutoff which holds: these are two "
+    "for each $h$ a cutoff at which the criterion provably fails and one at which it provably certifies the interior (each of the two statements "
+    "is rigorous; no monotonicity in the cutoff is claimed). \\emph{Fails}: a cutoff $X=e^L$ at which $C_{L,h}(t)\\ge2$ at the node $t$ shown ($t-B$, and the lower "
+    "bound $C_{\\mathrm{lo}}(t)$); \\emph{certifies}: a cutoff at which $C_{\\mathrm{hi}}+w^2L^2/6<2$ at every node of the cover of the interior, "
+    "so that, by Corollary~\\ref{cor:oneline}, $\\zeta$ has no pair at $(\\gamma,h)$ for any $\\gamma$ of the interior if no zero is deeper than $h$ "
+    "(this does not assert $C_{L,h}<2$ between the nodes; recomputed on the cover in version 16.3). "
+    "The two columns $c$ give $c=(\\alpha-\\frac12)h\\cL$ at the cutoff which fails and at the cutoff which certifies: these are two "
     "separate certified statements, not an interval which contains a threshold. Law: $\\sqrt{t_0/2\\pi}\\,e^{1.6/h}$ from "
     "\\eqref{eq:pricelaw}; Sec.~16: the zero-side estimate of Table~\\ref{tab:h21cost}, $\\alpha$ on the grid $0.01\\Z$. "
     "Bisection tolerance $40$ bins of $2^{-13}$ in $L$; $h=0.5,0.4,0.36$ from the primes below $4.2\\times10^{11}$, "
     "$h=0.3$ below $1.1\\times10^{12}$ (\\texttt{cost\\_window.json}).",
-    "ccccccccccc", "& \\multicolumn{4}{c}{fails} & \\multicolumn{2}{c}{holds} & \\multicolumn{2}{c}{$c$} & & \\\\ $h$ & $\\alpha$ & $X$ & $t-B$ & $C_{\\mathrm{lo}}$ & "
-    "$\\alpha$ & $X$ & fails & holds & law & Sec.~16", rows, size="\\scriptsize", tabcolsep="3pt"))
+    "ccccccccccc", "& \\multicolumn{4}{c}{fails} & \\multicolumn{2}{c}{certifies} & \\multicolumn{2}{c}{$c$} & & \\\\ $h$ & $\\alpha$ & $X$ & $t-B$ & $C_{\\mathrm{lo}}$ & "
+    "$\\alpha$ & $X$ & fails & cert. & law & Sec.~16", rows, size="\\scriptsize", tabcolsep="3pt"))
+_wd = math.pi / 512
+_m = min(2 - co["rows"][k]["cert"]["maxC_hi_cover"] - _wd * _wd * co["rows"][k]["cert"]["L"] ** 2 / 6
+         for k in co["rows"] if "cert" in co["rows"][k])
+_e = int(math.floor(math.log10(_m)))
+NUM["costMargin"] = f"{math.floor(_m / 10 ** _e * 10) / 10:.1f}\\times10^{{{_e}}}"   # rounded down
 NUM["costOverMin"] = f"{min(over):.0f}"
 NUM["costOverMax"] = f"{max(over):.0f}"
 NUM["costcMin"] = f"{math.floor(min(cl_) * 100) / 100:.2f}"

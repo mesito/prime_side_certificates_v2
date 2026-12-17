@@ -202,7 +202,9 @@ def scan(name, quick=False):
                 j = j[0]
                 a50[N] = float(al_grid[j - 1] + (0.5 - f[j - 1]) / (f[j] - f[j - 1]) * 0.05)
         out["growth"] = dict(h=h, alphas=al_grid, pass_fraction={str(N): frac[N] for N in Ns},
-                             alpha50={str(N): a50[N] for N in Ns})
+                             alpha50={str(N): a50[N] for N in Ns},
+                             inner_zeros=int(zidx[-1] - zidx[0]),          # zeros between the first and last grid point
+                             blocks={str(N): int((zidx[-1] - zidx[0]) // N) for N in Ns})
         print("alpha50:", a50, flush=True)
         psc15.save_json(f"block_scan_{name}_cells.json", dict(cells=cells, growth=out["growth"]))
 

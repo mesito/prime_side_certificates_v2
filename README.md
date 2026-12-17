@@ -70,17 +70,18 @@ precision with rounding to nearest, of the compiler and of the hardware.
 | `cert21/cert21_eval.c` | one FFT of length 2^22 per power of τ̂, error bound ε_C (Higham Thm 24.2) | – |
 | `cert21/cert21_run.py` | Proposition 17.3: S̃(τ_m) and ε | – |
 | `cert21/cert21_ladder.py`, `cert21/cert21_certify.py` | Theorem 14.8 / 17.1: (L1′)–(L3′), Lemma 14.7 | `cert21/ladder_L26p76.json`, `cert21/ladder_L27p73.json` (+ `.log`) |
-| `cert21/cert21_cost.py`, `cert21/cert21_cost_run.py` | Table 24 | `cert21/cost_window.json` |
+| `cert21/cert21_cost.py`, `cert21/cert21_cost_run.py` | Table 24: per depth, a cutoff at which C_lo ≥ 2 at a node of the interior (fails) and one at which C_hi + w²L²/6 < 2 at every node of the cover of the interior (certifies: no pair at depth h at any ordinate of the interior if no zero is deeper, by Corollary 13.4; not C < 2 between nodes) | `cert21/cost_window.json` |
+| `cert21/cert21_binning.py` | Proposition 17.3(a): every bin boundary (j+½)2⁻¹³ with 2 ≤ e^b ≤ 1.1e12 checked in Arb; no prime power lies within 4e-15 of one, so both programs put every prime power in its exact bin; about 1 s | `cert21/binning.json` |
 | `cert21/cert21_checks.py` | checks of Section 17.3 (Arb direct sum; Odlyzko's zeros) | `cert21/cert21_checks.json` |
-| `cert21/cert21_pipeline.py [step]` | the whole chain of Section 17 (compile, segments, moments, small, combine, twiddle, ladder1, ladder2, cost, checks) | all of the above |
+| `cert21/cert21_pipeline.py [step ...] [--force]` | the whole chain of Section 17 (compile, segments, moments, small, combine, twiddle, ladder1, ladder2, cost, binning, checks); a step is recomputed when an output is missing or older than an input, every step with `--force` | all of the above |
 | `cert21/MANIFEST_intermediate.sha256` | SHA-256 of the intermediate files of the paper's run (not in the repository, ~0.5 GB) | – |
 | `necessity.py` | Theorem 17.4 (Table 25) | `results/necessity.json` |
 | `limit_model.py` | Monte Carlo estimate of p_∞(c, h) = Prob[−2Y + log(1+U) ≥ 2c/h] of Theorem 17.5 (Table 26), 2·10⁶ samples, about 50 s | `results/limit_model.json` |
 | `limit_model_control.py` | control of Table 26: on 2·10⁶ common samples, the primes < 30000 sampled against the primes < 3000 sampled, the Gaussian remainder and U integrated out; variance shares and the fourth cumulant of the replaced part; compiles `limit_model_control.c` (gcc, OpenMP), about 4 min on two cores | `results/limit_model_control.json` |
 | `plot_cert21.py` | Figure 3 | `results/fig_cert21.pdf` |
 | `gen_tex.py [outdir]` | every number (`\vn{...}`) and table of Sections 12–17 from the result files | `results/tex/*.tex` |
-| `check_sync.py MANUSCRIPT.tex [--regen]` | checks that the manuscript prints exactly the numbers and tables of `gen_tex.py` | exit status |
-| `run_all.py [certified\|height21\|cert21\|tex]` | runs the chain | – |
+| `check_sync.py MANUSCRIPT.tex [--regen]`, `check_sync.py --self` | checks that the manuscript prints exactly the numbers and tables of `gen_tex.py`; the manuscript is not in this repository, and `--self` checks without it that `results/tex/` is what `gen_tex.py` makes from the result files; no data file needed | exit status |
+| `run_all.py [certified\|height21\|cert21\|tex] [--force]` | runs the chain; `--force` is passed to `cert21_pipeline.py` | – |
 
 ## Data
 
@@ -94,9 +95,10 @@ The certified computations need **no data file**. The double-precision scripts r
 ```
 python run_all.py certified          # Theorem 14.3: about 2.5 minutes, no data
 python run_all.py height21           # Section 16: about 75 minutes on two cores
-python run_all.py cert21             # Section 17: several hours on two cores, ~0.5 GB of intermediate files
-python run_all.py tex                # numbers and tables from the result files
-python check_sync.py prime_side_certificate_v16_2.tex   # the manuscript against gen_tex.py
+python run_all.py cert21 --force     # Section 17: several hours on two cores, ~0.5 GB of intermediate files
+python run_all.py tex                # numbers and tables from the result files (no data file needed)
+python check_sync.py --self          # results/tex/ against the result files
+python check_sync.py prime_side_certificate_v16_3.tex   # the manuscript (not in this repository) against gen_tex.py
 ```
 
 Section 17 step by step (in `cert21/`):
@@ -108,8 +110,12 @@ python cert21_pipeline.py moments    # two workers per range (about 30 + 75 minu
 python cert21_pipeline.py small combine twiddle
 python cert21_pipeline.py ladder1    # Theorem 17.1, first ladder  (about 22 minutes)
 python cert21_pipeline.py ladder2    # Theorem 17.1, second ladder (about 11 minutes)
-python cert21_pipeline.py cost checks
+python cert21_pipeline.py cost binning checks
 ```
+
+The result files of the paper's run are shipped, so without `--force` the pipeline skips every step whose
+outputs exist and are newer than its inputs (it prints `skip: ...`). An independent repetition should use
+`python cert21_pipeline.py --force` (or `python run_all.py cert21 --force`).
 
 `-ffp-contract=off` is required: the error bounds assume that no multiplication and addition are fused except
 in the explicit `fma` calls of the double-word routines.
@@ -125,6 +131,21 @@ in the explicit `fma` calls of the double-word routines.
 3. Rung i at level H = h_{i−1}: C̄ = [log((t0+τ_M)/2π) + E_A/(t0−τ_M) + 4V_H(1/2)/(t0−τ_M)²]/L − (2/L)(S̃ − ε),
    Far_i from Lemma 14.7 with Arb bounds Ṽ_k of V⁻_H = V_H − 2/L, η_i the largest step on the grid 1e-6 with
    2 − (2/3)η_i L − Far_i − C̄ > w²L²/6 (checked with margin 1e-9), nodes τ_m = mπ/256 covering t0 + [a_i, b_i].
+
+## Changes in v16.3 (after an external review of v16.2)
+
+* `cert21/cert21_cost.py`, `cert21/cert21_cost_run.py`: the certification of Table 24 is checked at the nodes
+  ⌊a/δ⌋ ≤ m ≤ ⌈b/δ⌉ (the cover of the interior t0 + [a, b]), not only at the nodes inside it, which left
+  [a, a + 0.00304] farther than w = π/512 from every node; `cost_window.json` recomputed (new fields
+  `maxC_hi_cover`, `nodes_cover`). The wording now says what is proved: exclusion of a pair at depth h at every
+  ordinate of the interior if no zero is deeper, not C < 2 between the nodes.
+* `cert21/cert21_binning.py` (new) with `cert21/binning.json`: certifies the bin assignment of Proposition 17.3(a)
+  (221 456 boundaries; 79 integers within 4e-15 of one; none a prime power).
+* `cert21/cert21_pipeline.py`: make-like dependencies, `--force`, new step `binning`; `run_all.py` passes `--force`.
+* `check_sync.py`: `--self`; a clear message without a manuscript; `gen_tex.py` needs no data file (the block
+  counts of Table 18 are now stored in `results/block_scan_E2.json`, `results/block_scan_E3.json` as
+  `growth.inner_zeros`, `growth.blocks`, added in v16.3 by the formula of `block_scan.py` from the same zeros).
+* `gen_tex.py`: Table 24 caption and headings; the numbers of the binning check.
 
 ## Changes in v16.2 (after two external reviews of v16.1)
 
